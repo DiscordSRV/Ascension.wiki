@@ -1,6 +1,94 @@
 # Ascension Developer Guide
 
 
+
+## Event bus
+
+To simplify development for api users and DiscordSRV itself, DiscordSRV's event bus (`DiscordSRV#eventBus`) is used for listening to DiscordSRV's own events as well as JDA's events.
+
+Additionally the `:api` module includes annotation processing (with compile time errors) for the `@Subscribe` annotation used by the event bus.
+
+## Modules
+
+Modules are type for easily building features and plugin integrations.
+
+Modules...
+ - can request gateway intents, cache flags and member caching policies (via methods)
+ - are enabled and disabled when DiscordSRV reloads based on the module's `isEnabled` method's return value
+   + triggers `Module#enable`, `Module#disable` and `Module#reload`
+ - are automatically subscribed to the event bus
+
+Modules can be used for building plugin integrations such as permissions providers,
+ - The DiscordSRV class has methods to lookup modules by their type, for example: `discordSRV.getModule(PermissionProvider.class);`
+ - Modules can specify their priorities for lookup via `Module#priority(Class)`
+
+## Config
+
+DiscordSRV uses Configurate object serialization. Config translation is handled by taking the default config written in English and dumping the useful parts into a file that can be imported into Crowdin (`:i18n` module) and then loaded back into DiscordSRV (`TranslatedConfigManager`).
+
+DiscordSRV has some useful extra's such as serialization for `SendableDiscordMessage.Builder` and annotations,
+ - `@DefaultOnly` controls parts of the config that will not be added back into the config if they are removed
+ - `@Order` precise control over options when inheritance prevents ordering the fields as desired
+ - `@Untranslated` to specify options and/or comments which shouldn't be translated
+
+Configs are stored under each module in the `config.<config name>` package
+ - Where `<config name>` is usually `main`, `connection` or `messages`
+ - The `:common` module and platforms also has some other sub-packages to configure Configurate
+
+## Channels config & Channel name priority
+
+To avoid conflicting channel names, the `GameChannelLookupEvent` will be used to determine which plugin 'owns' a given channel name, when a plugin isn't provided at the time of looking up a config value.
+
+The `channels` option in the main config works like this:
+ - The value is equivalent to Map<String, BaseChannelConfig>
+ - Keys other than `default` are of type `ChannelConfig` which also contains configuration for channel ids and threads
+ - If a given key doesn't have a value for the requested option it will be looked up from the `default` key instead
+
+To access the `channels` config option:
+1. `DiscordSRV#channelConfig` instead of `DiscordSRV#config`
+2. `ChannelConfigHelper#orDefault(String)` which returns a `OrDefault<BaseChannelConfig>`
+3. `OrDefault#map` / `OrDefault#get`
+
+Full example: `discordSRV.channelConfig().orDefault("global").map(cfg -> cfg.discordToMinecraft).get(cfg -> cfg.enabled, false);`, the value will come from:
+- `channels.plugin:global.discord-to-minecraft.enabled` (where `plugin` is the first to respond to GameChannelLookupEvent)
+- `channels.global.discord-to-minecraft.enabled`
+- `channels.default.discord-to-minecraft.enabled`
+- `false` (the second parameter of `OrDefault#get` is used as the last resort)
+
+## Placeholder service
+
+To make DiscordSRV as configurable as possible, and to avoid the pains of converting between Minecraft and Discord formatting.
+
+Some points of how the placeholder service works,
+ - works by giving in a input string and 'context' which will be used by placeholders depending on their requirements
+ - 'context' can be more than just Minecraft Players, _mainly_ allows using Discord users and server members as context
+ - includes some special party ticks such as OR on placeholders eg. `%player_display_name|player_name%` (%player_display_name% or %player_name% if the display name isn't present)
+ - recursive placeholders out of the box `%awesomelevels_player_level_{linked_player_name}%`
+ - hooks directly into external plugins such as PlaceholderAPI
+ - allows declaring placeholders directly in types, example: 
+```java
+public interface Player {
+
+    @Placeholder("player_name")
+    String username();
+...
+```
+
+## Logging
+
+In order to deal with dependencies which use Slf4j, DiscordSRV has it's own implementation of it that is relocated to `com.discordsrv.dependencies.org.slf4j`(`.impl`) which redirects log messages to DiscordSRV's own logger as shown in the below illustration.
+
+DiscordSRV's own logging happens through `DiscordSRV#logger` and `Module`s and other types should use the `NamedLogger` proxy to specify the name of the component the log messages are for. This is the replacement for the `Debug` categories in DiscordSRV1.
+
+All log messages flow through `DiscordSRVLogger`, which...
+ - Filters & cleans up log messages (from dependencies)
+ - Stores them as log files for debugging
+   + Keeps 3 files, rolling over when DiscordSRV is initialized
+ - And forwards them to the platform's logger
+
+Illustration of the above  
+![](https://i.imgur.com/l7QrB2H.png)
+
 ## The main class
 
 The main class structure, from top to bottom
@@ -45,18 +133,3 @@ The `:platform:loader` contains the `:api` module (including it's dependencies),
 
 Illustration of the above  
 ![](https://i.imgur.com/cIRcDFb.png)
-
-## Logging
-
-In order to deal with dependencies which use Slf4j, DiscordSRV has it's own implementation of it that is relocated to `com.discordsrv.dependencies.org.slf4j`(`.impl`) which redirects log messages to DiscordSRV's own logger as shown in the below illustration.
-
-DiscordSRV's own logging happens through `DiscordSRV#logger` and `Module`s and other types should use the `NamedLogger` proxy to specify the name of the component the log messages are for. This is the replacement for the `Debug` categories in DiscordSRV1.
-
-All log messages flow through `DiscordSRVLogger`, which...
- - Filters & cleans up log messages (from dependencies)
- - Stores them as log files for debugging
-   + Keeps 3 files, rolling over when DiscordSRV is initialized
- - And forwards them to the platform's logger
-
-Illustration of the above  
-![](https://i.imgur.com/l7QrB2H.png)
