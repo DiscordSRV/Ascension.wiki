@@ -1,16 +1,52 @@
 # Ascension Developer Guide
 
+## Code organization & structure
 
+Common Modules (most important)
+- `:api`
+  + API code (mostly interfaces, some implementations)
+- `:common`
+  + Contains the bulk of all DiscordSRV code
+  
+Platform modules
+- `:platform`
+  + Platform specific code
+- `:platform:loader` (rarely needs to be touched)
+  + For jarinjar loading, explained later in this guide
+  
+Misc. modules (rarely needs to be touched)
+- `:common:common-api`
+  + This contains the Slf4j implementation which needs to be included in loaders but doesn't need to be accessed by API users
+- `:common:common-templates`
+  + Contains [DynamicProxies](https://github.com/Vankka/DynamicProxy) that are then used in `:common`
+- `:common:common-unrelocate`
+  + Hack to work around needing classes to be (un)relocated but only _sometimes_
+- `:i18n`
+
+Packages
+- Classes and interfaces are organized into packages based on what they do or what they are related to
+  - Examples:
+    + Group sync goes in ``groupsync`
+    + Message forwarding from Minecraft -> Discord goes in `messageforwarding.minecrafttodiscord`
+    + SQL goes in `storage`
+    + Channel locking goes in `channel`
+    + etc.
+  - Some 'exceptions':
+    + Configs are kept under `config.<config name>` (in each module)
+    + Events are under `event.events` (in `:api`)
+    + Module types are under `module.type` (in `:api` and `:common`)
+    + Integrations are grouped together into `integration` (in each module)
 
 ## Event bus
 
 To simplify development for api users and DiscordSRV itself, DiscordSRV's event bus (`DiscordSRV#eventBus`) is used for listening to DiscordSRV's own events as well as JDA's events.
+ - The JDA event listener system is blocked in favor of DiscordSRV's own event bus
 
-Additionally the `:api` module includes annotation processing (with compile time errors) for the `@Subscribe` annotation used by the event bus.
+Additionally the `:api` module includes a annotation processor which will cause compile time errors if the `@Subscribe` annotation used by the event bus is used incorrectly
 
 ## Modules
 
-Modules are type for easily building features and plugin integrations.
+`Module` is a type for easily building features and plugin integrations.
 
 Modules...
  - can request gateway intents, cache flags and member caching policies (via methods)
@@ -19,21 +55,21 @@ Modules...
  - are automatically subscribed to the event bus
 
 Modules can be used for building plugin integrations such as permissions providers,
- - The DiscordSRV class has methods to lookup modules by their type, for example: `discordSRV.getModule(PermissionProvider.class);`
+ - The DiscordSRV class has methods to lookup modules by their type, for example: `PermissionProvider permProvider = discordSRV.getModule(PermissionProvider.class);`
  - Modules can specify their priorities for lookup via `Module#priority(Class)`
 
 ## Config
 
 DiscordSRV uses Configurate object serialization. Config translation is handled by taking the default config written in English and dumping the useful parts into a file that can be imported into Crowdin (`:i18n` module) and then loaded back into DiscordSRV (`TranslatedConfigManager`).
 
-DiscordSRV has some useful extra's such as serialization for `SendableDiscordMessage.Builder` and annotations,
+DiscordSRV has some useful extra's such as serialization for `SendableDiscordMessage.Builder` and the following annotations,
  - `@DefaultOnly` controls parts of the config that will not be added back into the config if they are removed
- - `@Order` precise control over options when inheritance prevents ordering the fields as desired
+ - `@Order` for precise control over options when inheritance prevents ordering the fields as desired
  - `@Untranslated` to specify options and/or comments which shouldn't be translated
 
 Configs are stored under each module in the `config.<config name>` package
  - Where `<config name>` is usually `main`, `connection` or `messages`
- - The `:common` module and platforms also has some other sub-packages to configure Configurate
+ - The other sub-packages are used to configure Configurate
 
 ## Channels config & Channel name priority
 
@@ -49,11 +85,15 @@ To access the `channels` config option:
 2. `ChannelConfigHelper#orDefault(String)` which returns a `OrDefault<BaseChannelConfig>`
 3. `OrDefault#map` / `OrDefault#get`
 
-Full example: `discordSRV.channelConfig().orDefault("global").map(cfg -> cfg.discordToMinecraft).get(cfg -> cfg.enabled, false);`, the value will come from:
+Full example: 
+```java
+discordSRV.channelConfig().orDefault("global").map(cfg -> cfg.discordToMinecraft).get(cfg -> cfg.enabled, false);
+``` 
+The value will be looked up from:
 - `channels.plugin:global.discord-to-minecraft.enabled` (where `plugin` is the first to respond to GameChannelLookupEvent)
 - `channels.global.discord-to-minecraft.enabled`
 - `channels.default.discord-to-minecraft.enabled`
-- `false` (the second parameter of `OrDefault#get` is used as the last resort)
+- the second parameter of the `OrDefault#get` call (`false`)
 
 ## Placeholder service
 
@@ -125,7 +165,7 @@ Illustration of the above:
 
 ## JarInJar loading
 
-Very similar to LuckPerms. Required to **safely** load dependencies at runtime on platforms that don't expose their classloader (Velocity & Fabric do for example)
+Very similar to LuckPerms. Required to **safely** load dependencies at runtime on platforms that don't expose their classloader to adding new urls (Velocity & Fabric do, and this section does not apply to them)
 
 The `:platform:loader` is the file that is installed on the server and it contains the `.jarinjar` (avoids shadow behavior of flattening `jar`s) for the `:platform` code.
 
