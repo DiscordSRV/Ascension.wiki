@@ -22,6 +22,7 @@ Misc. modules (rarely need to be touched)
 - `:common:common-unrelocate`
   + Hack to work around needing classes to be (un)relocated but only _sometimes_
 - `:i18n`
+  + Standalone java app to generate a file for Crowdin from the platform's Configuration's 
 
 Packages
 - Classes and interfaces are organized into packages based on what they do or what they are related to
