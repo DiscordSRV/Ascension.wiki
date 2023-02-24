@@ -17,11 +17,6 @@ Platform modules
 Misc. modules (rarely need to be touched)
 - `:common:common-api`
   + This contains the Slf4j implementation which needs to be included in loaders but doesn't need to be accessed by API users
-- `:common:common-templates`
-  + Contains [DynamicProxies](https://github.com/Vankka/DynamicProxy) that are used by platforms
-  + Depends on `:common` therefor cannot be depended on by `:common`
-- `:common:common-unrelocate`
-  + Hack to work around needing classes to be (un)relocated but only _sometimes_
 - `:i18n`
   + Standalone java app to generate a file for Crowdin from the platform's Configuration's 
 
