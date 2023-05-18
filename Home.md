@@ -164,9 +164,11 @@ Illustration of the above:
 
 Very similar to LuckPerms. Required to **safely** load dependencies at runtime on platforms that don't expose their classloader to adding new urls (Velocity & Fabric do, and this section does not apply to them)
 
-The `:platform:loader` is the file that is installed on the server and it contains the `.jarinjar` (avoids shadow behavior of flattening `jar`s) for the `:platform` code.
+The `:platform:loader` module's output file is installed on the server and it contains the `.jarinjar` (avoids shadow behavior of flattening `jar`s) from the `:platform` module's output.
 
-The `:platform:loader` contains the `:api` module (including it's dependencies), as code from `:platform` and dependencies loaded at runtime cannot be accessed by other plugins, as well as the bare minimum of code to launch the `:platform` code.
+The `:platform:loader` output jar contains,
+- the `:api` module's code and it's dependencies (as code from the `:platform` module and dependencies loaded at runtime cannot be accessed by other plugins), 
+- the bare minimum of code to launch the `:platform` module's `.jarinjar`.
 
 Illustration of the above  
 ![](https://i.imgur.com/cIRcDFb.png)
