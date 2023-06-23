@@ -34,6 +34,12 @@ Packages
     + Module types are under `module.type` (in `:api` and `:common`)
     + Integrations are grouped together into `integration` (in each module)
 
+## Buildscript (Gradle)
+
+Dependencies are using a version catalogue which is defined in the `settings.gradle` ([Gradle docs](https://docs.gradle.org/current/userguide/platforms.html#sub:version-catalog-declaration))
+
+Some common parts Gradle script stuff is in the `buildscript/` folder (including *most* relocations)
+
 ## Event bus
 
 To simplify development for api users and DiscordSRV itself, DiscordSRV's event bus (`DiscordSRV#eventBus`) is used for listening to DiscordSRV's own events as well as JDA's events.
