@@ -8,7 +8,7 @@ Common Modules (most important)
 - `:common`
   + Contains the bulk of all DiscordSRV code
   
-Platform modules
+Platform modules (eg. `:bukkit`, `:bungee` etc.)
 - `:platform`
   + Platform specific code
 - `:platform:loader` (rarely need to be touched)
