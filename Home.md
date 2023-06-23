@@ -79,6 +79,15 @@ Configs are stored under each module in the `config.<config name>` package
 To avoid conflicting channel names, the `GameChannelLookupEvent` will be used to determine which plugin 'owns' a given channel name, when a plugin isn't provided at the time of looking up a config value.
 Unless the plugin is specified in the config with a semicolon between the plugin name and channel name (eg. `discordsrv:global`) in which case there can be no conflict.
 
+#### Example configuration
+```yaml
+channels:
+  global: # <-- This will be used for the first integration to respond to the GameChannelLookupEvent with a "global" channel
+    ...
+  "discordsrv:global": # <-- This will be used for DiscordSRV's global channel exclusively
+    ...
+```
+
 The `channels` option in the main config works like this:
  - The value is equivalent to Map<String, BaseChannelConfig>
  - Keys other than `default` are of type `ChannelConfig` which also contains configuration for channel ids and threads
