@@ -9,9 +9,9 @@ Common Modules (most important)
   + Contains the bulk of all DiscordSRV code
   
 Platform modules (eg. `:bukkit`, `:bungee` etc.)
-- `:platform`
+- `:<platform>`
   + Platform specific code
-- `:platform:loader` (rarely need to be touched)
+- `:<platform>:loader` (rarely need to be touched)
   + For jarinjar loading, explained later in this guide
   
 Misc. modules (rarely need to be touched)
