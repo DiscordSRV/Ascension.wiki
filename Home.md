@@ -8,13 +8,19 @@ Common Modules (most important)
 - `:common`
   + Contains the bulk of all DiscordSRV code
   
-Platform modules (eg. `:bukkit`, `:bungee` etc.)
+Platform modules (eg. `:bungee`, `:velocity` etc.)
 - `:<platform>`
   + Platform specific code
-- `:<platform>:loader` (rarely need to be touched)
+- `:<platform>:loader` (rarely need to be touched, some platforms don't need this)
   + For jarinjar loading, explained later in this guide
-- `:bukkit:bukkit1_12`, `:bukkit:folia`, `:bukkit:paper`, `:bukkit:spigot`
-  + Implementations for specific server distributions
+
+Bukkit
+- `:bukkit:compat:bukkit1_12`, `:bukkit:compat:folia`, `:bukkit:compat:paper`, `:bukkit:compat:spigot`
+  + Implementations for different versions of the game and different server software, ensures the base code stays compatible with the minimum version
+- `:bukkit:shared`
+  + Contains the bulk of the Bukkit implementation. This is depended on by the "compat"-modules
+- `:bukkit`
+  + Ties together the "compat"-modules and `:bukkit:shared` to make one plugin in the end
   
 Misc. modules (rarely need to be touched)
 - `:common:common-api`
